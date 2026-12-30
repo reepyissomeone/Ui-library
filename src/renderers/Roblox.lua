@@ -129,10 +129,10 @@ local function createRobloxRenderer(parent)
             Name = "ToggleGroups",
             Position = UDim2.fromOffset(14, 10),
             Size = UDim2.fromOffset(116, 34),
-            BackgroundColor3 = Color3.fromHex(theme.Surface),
+            BackgroundColor3 = Color3.fromHex(theme.Accent),
             BorderSizePixel = 0,
-            Text = "☷   GROUPS",
-            TextColor3 = Color3.fromHex(theme.Text),
+            Text = "☷  GROUPS  ▾",
+            TextColor3 = Color3.fromHex(theme.Background),
             Font = Enum.Font.GothamBold,
             TextSize = 13,
             AutoButtonColor = false,
@@ -143,10 +143,7 @@ local function createRobloxRenderer(parent)
             Transparency = 0.12,
         }, groupToggle)
         make("UIGradient", {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromHex(theme.Surface)),
-                ColorSequenceKeypoint.new(1, Color3.fromHex(theme.Background)),
-            }),
+            Color = ColorSequence.new(Color3.fromHex(theme.Accent), Color3.fromHex(theme.Accent)),
             Rotation = 0,
         }, groupToggle)
 
@@ -219,12 +216,17 @@ local function createRobloxRenderer(parent)
 
         -- Drag from the top bar to reposition the entire interface.
         local UserInputService = game:GetService("UserInputService")
+        self.Connections = {}
+        local function keep(connection)
+            table.insert(self.Connections, connection)
+            return connection
+        end
         local dragging = false
         local dragInput = nil
         local dragStart = nil
         local startPosition = nil
 
-        topbar.InputBegan:Connect(function(input)
+        keep(topbar.InputBegan:Connect(function(input))
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
@@ -236,16 +238,16 @@ local function createRobloxRenderer(parent)
                     end
                 end)
             end
-        end)
+        end))
 
-        topbar.InputChanged:Connect(function(input)
+        keep(topbar.InputChanged:Connect(function(input))
             if input.UserInputType == Enum.UserInputType.MouseMovement
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragInput = input
             end
-        end)
+        end))
 
-        UserInputService.InputChanged:Connect(function(input)
+        keep(UserInputService.InputChanged:Connect(function(input))
             if dragging and (input == dragInput
                 or input.UserInputType == Enum.UserInputType.MouseMovement) then
                 local delta = input.Position - dragStart
@@ -254,10 +256,10 @@ local function createRobloxRenderer(parent)
                     startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
                 )
             end
-        end)
+        end))
 
         local groupsVisible = true
-        groupToggle.Activated:Connect(function()
+        keep(groupToggle.Activated:Connect(function()
             groupsVisible = not groupsVisible
             sidebar.Visible = groupsVisible
             local sidebarScale = groupsVisible and 0.34 or 0
@@ -265,11 +267,14 @@ local function createRobloxRenderer(parent)
             workspace.Size = UDim2.new(1 - sidebarScale, 0, 1, -54)
             topbar.Position = UDim2.new(sidebarScale, 0, 0, 0)
             topbar.Size = UDim2.new(1 - sidebarScale, 0, 0, 54)
-        end)
+            groupToggle.Text = groupsVisible and "☷  GROUPS  ▾" or "☷  GROUPS  ▸"
+            groupToggle.BackgroundColor3 = Color3.fromHex(groupsVisible and theme.Accent or theme.Surface)
+            groupToggle.TextColor3 = Color3.fromHex(groupsVisible and theme.Background or theme.Accent)
+        end))
 
-        closeButton.Activated:Connect(function()
+        keep(closeButton.Activated:Connect(function()
             window:Destroy()
-        end)
+        end))
     end
 
     function renderer:CreateGroup(group)
@@ -345,6 +350,8 @@ local function createRobloxRenderer(parent)
         end
 
         for element, view in pairs(self.ElementViews) do
+            if view.Connection then view.Connection:Disconnect() end
+            if view.Connection then view.Connection:Disconnect() end
             local control = view.Control
             if type(control) == "table" then
                 if control.MoveConnection then control.MoveConnection:Disconnect() end
@@ -407,9 +414,10 @@ local function createRobloxRenderer(parent)
                 Font = Enum.Font.GothamBold,
                 TextSize = 14,
             }, row)
-            button.Activated:Connect(function()
+            local connection = button.Activated:Connect(function()
                 element:Activate()
             end)
+            self.ElementViews[element].Connection = connection
             self.ElementViews[element].Control = button
         elseif element.Type == "Toggle" then
             local button = make("TextButton", {
@@ -423,9 +431,10 @@ local function createRobloxRenderer(parent)
                 Font = Enum.Font.GothamBold,
                 TextSize = 12,
             }, row)
-            button.Activated:Connect(function()
+            local connection = button.Activated:Connect(function()
                 element:SetValue(not element.Value)
             end)
+            self.ElementViews[element].Connection = connection
             self.ElementViews[element].Control = button
         elseif element.Type == "Slider" then
             local valueLabel = textLabel(tostring(element.Value), row, theme,
@@ -466,7 +475,7 @@ local function createRobloxRenderer(parent)
                 element:SetValue(nextValue)
             end
 
-            track.InputBegan:Connect(function(input)
+            local beginConnection = track.InputBegan:Connect(function(input)
                 if input.UserInputType == Enum.UserInputType.MouseButton1
                     or input.UserInputType == Enum.UserInputType.Touch then
                     dragging = true
@@ -488,6 +497,7 @@ local function createRobloxRenderer(parent)
                 end
             end)
 
+            self.ElementViews[element].Connection = beginConnection
             self.ElementViews[element].Control = {
                 ValueLabel = valueLabel,
                 Fill = fill,
@@ -518,13 +528,14 @@ local function createRobloxRenderer(parent)
                 end
             end
 
-            button.Activated:Connect(function()
+            local connection = button.Activated:Connect(function()
                 if #element.Options == 0 then
                     return
                 end
                 optionIndex = optionIndex % #element.Options + 1
                 element:SetValue(element.Options[optionIndex])
             end)
+            self.ElementViews[element].Connection = connection
             self.ElementViews[element].Control = button
         end
     end
@@ -559,6 +570,20 @@ local function createRobloxRenderer(parent)
     end
 
     function renderer:DestroyWindow()
+        for _, connection in ipairs(self.Connections or {}) do
+            connection:Disconnect()
+        end
+        table.clear(self.Connections or {})
+        for _, view in pairs(self.ElementViews) do
+            if view.Connection then view.Connection:Disconnect() end
+            local control = view.Control
+            if type(control) == "table" then
+                if control.MoveConnection then control.MoveConnection:Disconnect() end
+                if control.EndConnection then control.EndConnection:Disconnect() end
+            end
+        end
+        table.clear(self.ElementViews)
+        table.clear(self.GroupButtons)
         if self.Gui then
             self.Gui:Destroy()
         end
