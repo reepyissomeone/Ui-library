@@ -242,6 +242,8 @@ local function createRobloxRenderer(parent)
         }, self.Workspace)
         textLabel(element.Name, row, theme, UDim2.new(0.58, -12, 1, 0), UDim2.fromOffset(12, 0))
 
+        self.ElementViews[element] = { Row = row }
+
         if element.Type == "Button" then
             local button = make("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5),
@@ -257,6 +259,7 @@ local function createRobloxRenderer(parent)
             button.Activated:Connect(function()
                 element:Activate()
             end)
+            self.ElementViews[element].Control = button
         elseif element.Type == "Toggle" then
             local button = make("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5),
@@ -272,7 +275,7 @@ local function createRobloxRenderer(parent)
             button.Activated:Connect(function()
                 element:SetValue(not element.Value)
             end)
-            self.ElementViews[element] = button
+            self.ElementViews[element].Control = button
         else
             textLabel(tostring(element.Value or ""), row, theme, UDim2.new(0.4, 0, 1, 0), UDim2.new(0.6, 0, 0, 0)).TextXAlignment = Enum.TextXAlignment.Right
         end
@@ -280,16 +283,17 @@ local function createRobloxRenderer(parent)
 
     function renderer:UpdateElement(element)
         local view = self.ElementViews[element]
-        if view and element.Type == "Toggle" then
-            view.Text = element.Value and "ON" or "OFF"
-            view.BackgroundColor3 = Color3.fromHex(element.Value and self.Theme.Accent or self.Theme.MutedText)
+        local control = view and view.Control
+        if control and element.Type == "Toggle" then
+            control.Text = element.Value and "ON" or "OFF"
+            control.BackgroundColor3 = Color3.fromHex(element.Value and self.Theme.Accent or self.Theme.MutedText)
         end
     end
 
     function renderer:DestroyElement(element)
         local view = self.ElementViews[element]
         if view then
-            view:Destroy()
+            view.Row:Destroy()
             self.ElementViews[element] = nil
         end
     end
