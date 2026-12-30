@@ -160,6 +160,26 @@ local function createRobloxRenderer(parent)
             AutoButtonColor = true,
         }, topbar)
 
+        local workspaceTitle = textLabel(config.Name, topbar, theme,
+            UDim2.new(1, -190, 0, 22), UDim2.fromOffset(146, 5))
+        workspaceTitle.TextSize = 15
+        workspaceTitle.Font = Enum.Font.GothamBold
+        workspaceTitle.TextColor3 = Color3.fromHex(theme.Accent)
+
+        local workspaceSubtitle = textLabel("SELECT A GROUP", topbar, theme,
+            UDim2.new(1, -190, 0, 16), UDim2.fromOffset(146, 28))
+        workspaceSubtitle.TextSize = 10
+        workspaceSubtitle.TextColor3 = Color3.fromHex(theme.MutedText)
+
+        make("Frame", {
+            Name = "TopbarDivider",
+            Position = UDim2.new(0, 0, 1, -1),
+            Size = UDim2.new(1, 0, 0, 1),
+            BackgroundColor3 = Color3.fromHex(theme.Accent),
+            BackgroundTransparency = 0.55,
+            BorderSizePixel = 0,
+        }, topbar)
+
         local workspace = make("ScrollingFrame", {
             Name = "Workspace",
             Position = UDim2.new(0.34, 0, 0, 54),
@@ -187,6 +207,8 @@ local function createRobloxRenderer(parent)
         self.Sidebar = sidebar
         self.GroupList = groupList
         self.Topbar = topbar
+        self.WorkspaceTitle = workspaceTitle
+        self.WorkspaceSubtitle = workspaceSubtitle
         self.Workspace = workspace
         self.Theme = theme
         self.Model = window
@@ -249,24 +271,44 @@ local function createRobloxRenderer(parent)
     function renderer:CreateGroup(group)
         local button = make("TextButton", {
             Name = "Group_" .. group.Name,
-            Size = UDim2.new(1, 0, 0, 68),
+            Size = UDim2.new(1, -16, 0, 54),
+            Position = UDim2.fromOffset(8, 0),
             BackgroundColor3 = Color3.fromHex(self.Theme.Surface),
-            BackgroundTransparency = 1,
+            BackgroundTransparency = 0.18,
             BorderSizePixel = 0,
-            Text = group.Name,
-            TextColor3 = Color3.fromHex(self.Theme.Text),
+            Text = "   " .. string.upper(group.Name),
+            TextColor3 = Color3.fromHex(self.Theme.MutedText),
+            TextXAlignment = Enum.TextXAlignment.Left,
             Font = Enum.Font.GothamBold,
-            TextSize = 20,
+            TextSize = 13,
             AutoButtonColor = false,
         }, self.GroupList)
 
-        local divider = make("Frame", {
-            Name = "Divider",
-            AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(1, 0, 1, 0),
-            Size = UDim2.new(1, 0, 0, 1),
-            BackgroundColor3 = Color3.fromHex(self.Theme.Divider),
+        make("UIStroke", {
+            Color = Color3.fromHex(self.Theme.Accent),
+            Thickness = 1,
+            Transparency = 0.82,
+        }, button)
+
+        make("Frame", {
+            Name = "SelectionMark",
+            Size = UDim2.fromOffset(3, 26),
+            Position = UDim2.fromOffset(0, 14),
+            BackgroundColor3 = Color3.fromHex(self.Theme.Accent),
+            BackgroundTransparency = 1,
             BorderSizePixel = 0,
+        }, button)
+
+        make("TextLabel", {
+            Name = "Arrow",
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -12, 0.5, 0),
+            Size = UDim2.fromOffset(18, 24),
+            BackgroundTransparency = 1,
+            Text = "›",
+            TextColor3 = Color3.fromHex(self.Theme.Accent),
+            Font = Enum.Font.GothamBold,
+            TextSize = 24,
         }, button)
 
         button.Activated:Connect(function()
@@ -278,9 +320,25 @@ local function createRobloxRenderer(parent)
 
     function renderer:SelectGroup(group)
         for candidate, button in pairs(self.GroupButtons) do
-            button.BackgroundTransparency = candidate == group and 0.08 or 1
-            button.BackgroundColor3 = Color3.fromHex(self.Theme.Surface)
-            button.TextColor3 = Color3.fromHex(candidate == group and self.Theme.Accent or self.Theme.Text)
+            local selected = candidate == group
+            button.BackgroundTransparency = selected and 0 or 0.18
+            button.BackgroundColor3 = Color3.fromHex(selected and self.Theme.Accent or self.Theme.Surface)
+            button.TextColor3 = Color3.fromHex(selected and self.Theme.Background or self.Theme.MutedText)
+            local mark = button:FindFirstChild("SelectionMark")
+            if mark then
+                mark.BackgroundTransparency = selected and 0 or 1
+            end
+            local stroke = button:FindFirstChildOfClass("UIStroke")
+            if stroke then
+                stroke.Transparency = selected and 0.12 or 0.82
+            end
+        end
+
+        if self.WorkspaceTitle then
+            self.WorkspaceTitle.Text = string.upper(group.Name)
+        end
+        if self.WorkspaceSubtitle then
+            self.WorkspaceSubtitle.Text = tostring(#group.Elements) .. " CONTROLS"
         end
 
         for element, view in pairs(self.ElementViews) do
@@ -311,11 +369,26 @@ local function createRobloxRenderer(parent)
         local theme = self.Theme
         local row = make("Frame", {
             Name = "Element_" .. element.Name,
-            Size = UDim2.new(1, 0, 0, 48),
+            Size = UDim2.new(1, 0, 0, 58),
             BackgroundColor3 = Color3.fromHex(theme.Surface),
             BorderSizePixel = 0,
         }, self.Workspace)
-        textLabel(element.Name, row, theme, UDim2.new(0.58, -12, 1, 0), UDim2.fromOffset(12, 0))
+        make("UIStroke", {
+            Color = Color3.fromHex(theme.Accent),
+            Thickness = 1,
+            Transparency = 0.78,
+        }, row)
+        make("Frame", {
+            Name = "AccentEdge",
+            Size = UDim2.fromOffset(3, 34),
+            Position = UDim2.fromOffset(0, 12),
+            BackgroundColor3 = Color3.fromHex(theme.Accent),
+            BorderSizePixel = 0,
+        }, row)
+        local elementTitle = textLabel(element.Name, row, theme,
+            UDim2.new(0.58, -18, 1, 0), UDim2.fromOffset(16, 0))
+        elementTitle.TextSize = 14
+        elementTitle.Font = Enum.Font.GothamSemibold
 
         self.ElementViews[element] = { Row = row }
 
