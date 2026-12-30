@@ -34,6 +34,15 @@ local function createRobloxRenderer(parent)
 
     function renderer:CreateWindow(config, window)
         local theme = config.Theme
+
+        -- Remove an older test interface before creating the new one.
+        -- Re-running the loader must not leave a stale GUI layered over this build.
+        for _, child in ipairs(self.Parent:GetChildren()) do
+            if child:IsA("ScreenGui") and child.Name == "FairwellUI" then
+                child:Destroy()
+            end
+        end
+
         local gui = make("ScreenGui", {
             Name = "FairwellUI",
             ResetOnSpawn = false,
