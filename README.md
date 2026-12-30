@@ -13,9 +13,9 @@ Fairwell.UI uses a persistent left sidebar for group navigation and a right-side
 
 ## Current status
 
-The first implementation includes the public core API, window/group lifecycle, default dark theme, renderer contract, and an initial Roblox renderer. The Roblox renderer builds the sidebar/workspace shell, switches the workspace when a group is selected, and includes a control to hide/show the group sidebar plus a close button.
+The current implementation includes the public core API, window/group lifecycle, default dark theme, renderer contract, and an initial Roblox renderer. The Roblox renderer builds the sidebar/workspace shell, switches the workspace when a group is selected, and includes a control to hide/show the group sidebar plus a close button. Buttons and toggles are interactive; sliders support pointer/touch dragging and optional steps; dropdowns cycle through their configured options.
 
-The ScriptBench renderer, richer controls (interactive sliders/dropdowns), and runtime verification are still outstanding.
+The ScriptBench renderer and runtime verification are still outstanding. The Roblox renderer is an initial implementation and has not yet been validated in a live Roblox client.
 
 ## Intended API
 
@@ -45,11 +45,18 @@ main:CreateButton({
 
 ## Project layout
 
-- `src/Fairwell.lua` — public entry point.
-- `src/core/` — window and group model.
+- `src/Fairwell.lua` — public entry point and UI model.
 - `src/themes/` — theme tokens.
-- `src/renderers/` — renderer interface and platform adapters.
-- `tests/` — lightweight Luau contract tests.
+- `src/renderers/` — renderer interface and Roblox adapter.
+- `examples/Basic.client.lua` — example Roblox LocalScript.
+- `tests/core.spec.luau` — core API contract checks.
+- `default.project.json` — Rojo project mapping.
+
+## Roblox setup
+
+Build the project with Rojo using `default.project.json`, then require `ReplicatedStorage.Fairwell.Fairwell` and `ReplicatedStorage.Fairwell.renderers.Roblox`. See the example for a complete starter setup.
+
+The contract test is intended to run in a Roblox/Luau environment with the repository's `src` folder represented in the expected script hierarchy. It has not yet been executed in CI.
 
 ## Renderer contract
 
