@@ -3,8 +3,8 @@
 -- Adjust the require paths to match your Rojo/project layout.
 
 local Players = game:GetService("Players")
-local Fairwell = require(game.ReplicatedStorage.Fairwell.src.Fairwell)
-local createRobloxRenderer = require(game.ReplicatedStorage.Fairwell.src.renderers.Roblox)
+local Fairwell = require(game.ReplicatedStorage.Fairwell.Fairwell)
+local createRobloxRenderer = require(game.ReplicatedStorage.Fairwell.renderers.Roblox)
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local renderer = createRobloxRenderer(playerGui)
