@@ -226,28 +226,23 @@ local function createRobloxRenderer(parent)
         local dragStart = nil
         local startPosition = nil
 
-        keep(topbar.InputBegan:Connect(function(input))
+        keep(topbar.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
                 dragStart = input.Position
                 startPosition = root.Position
-                input.Changed:Connect(function()
-                    if input.UserInputState == Enum.UserInputState.End then
-                        dragging = false
-                    end
-                end)
             end
         end))
 
-        keep(topbar.InputChanged:Connect(function(input))
+        keep(topbar.InputChanged:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseMovement
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragInput = input
             end
         end))
 
-        keep(UserInputService.InputChanged:Connect(function(input))
+        keep(UserInputService.InputChanged:Connect(function(input)
             if dragging and (input == dragInput
                 or input.UserInputType == Enum.UserInputType.MouseMovement) then
                 local delta = input.Position - dragStart
@@ -255,6 +250,12 @@ local function createRobloxRenderer(parent)
                     startPosition.X.Scale, startPosition.X.Offset + delta.X,
                     startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
                 )
+            end
+        end))
+        keep(UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
             end
         end))
 
@@ -319,10 +320,10 @@ local function createRobloxRenderer(parent)
             TextSize = 24,
         }, button)
 
-        button.Activated:Connect(function()
+        local connection = button.Activated:Connect(function()
             self.Model:SelectGroup(group)
         end)
-
+        table.insert(self.Connections, connection)
         self.GroupButtons[group] = button
     end
 
@@ -350,7 +351,6 @@ local function createRobloxRenderer(parent)
         end
 
         for element, view in pairs(self.ElementViews) do
-            if view.Connection then view.Connection:Disconnect() end
             if view.Connection then view.Connection:Disconnect() end
             local control = view.Control
             if type(control) == "table" then
@@ -559,6 +559,7 @@ local function createRobloxRenderer(parent)
     function renderer:DestroyElement(element)
         local view = self.ElementViews[element]
         if view then
+            if view.Connection then view.Connection:Disconnect() end
             local control = view.Control
             if type(control) == "table" then
                 if control.MoveConnection then control.MoveConnection:Disconnect() end
