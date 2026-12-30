@@ -13,12 +13,17 @@ Fairwell.UI uses a persistent left sidebar for group navigation and a right-side
 
 ## Current status
 
-The repository is being bootstrapped. The first implementation establishes the public API, window/group lifecycle, theme tokens, and renderer contract. A concrete Roblox adapter and ScriptBench integration can be added against the same contract.
+The first implementation includes the public core API, window/group lifecycle, default dark theme, renderer contract, and an initial Roblox renderer. The Roblox renderer builds the sidebar/workspace shell, switches the workspace when a group is selected, and includes a control to hide/show the group sidebar plus a close button.
+
+The ScriptBench renderer, richer controls (interactive sliders/dropdowns), and runtime verification are still outstanding.
 
 ## Intended API
 
 ```lua
 local Fairwell = require(path.to.Fairwell)
+
+local createRobloxRenderer = require(path.to.renderers.Roblox)
+local renderer = createRobloxRenderer(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
 
 local window = Fairwell:CreateWindow({
     Name = "Fairwell",
