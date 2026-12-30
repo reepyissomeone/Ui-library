@@ -217,6 +217,10 @@ local function createRobloxRenderer(parent)
             button.BackgroundColor3 = Color3.fromHex(self.Theme.Surface)
         end
 
+        for element, _ in pairs(self.ElementViews) do
+            self.ElementViews[element] = nil
+        end
+
         for _, child in ipairs(self.Workspace:GetChildren()) do
             if child:IsA("GuiObject") and child.Name ~= "UIListLayout" and child.Name ~= "UIPadding" then
                 child:Destroy()
@@ -276,8 +280,103 @@ local function createRobloxRenderer(parent)
                 element:SetValue(not element.Value)
             end)
             self.ElementViews[element].Control = button
-        else
-            textLabel(tostring(element.Value or ""), row, theme, UDim2.new(0.4, 0, 1, 0), UDim2.new(0.6, 0, 0, 0)).TextXAlignment = Enum.TextXAlignment.Right
+        elseif element.Type == "Slider" then
+            local valueLabel = textLabel(tostring(element.Value), row, theme,
+                UDim2.new(0, 58, 1, 0), UDim2.new(1, -190, 0, 0))
+            valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+            local track = make("Frame", {
+                Name = "Track",
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -12, 0.5, 0),
+                Size = UDim2.fromOffset(112, 6),
+                BackgroundColor3 = Color3.fromHex(theme.MutedText),
+                BorderSizePixel = 0,
+            }, row)
+
+            local fill = make("Frame", {
+                Name = "Fill",
+                Size = UDim2.fromScale((element.Value - element.Min) / (element.Max - element.Min), 1),
+                BackgroundColor3 = Color3.fromHex(theme.Accent),
+                BorderSizePixel = 0,
+            }, track)
+
+            local knob = make("Frame", {
+                Name = "Knob",
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale((element.Value - element.Min) / (element.Max - element.Min), 0.5),
+                Size = UDim2.fromOffset(12, 16),
+                BackgroundColor3 = Color3.fromHex(theme.Text),
+                BorderSizePixel = 0,
+            }, track)
+
+            local dragging = false
+            local function setFromX(x)
+                local alpha = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+                local nextValue = element.Min + (element.Max - element.Min) * alpha
+                element:SetValue(nextValue)
+            end
+
+            track.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = true
+                    setFromX(input.Position.X)
+                end
+            end)
+
+            local moveConnection = game:GetService("UserInputService").InputChanged:Connect(function(input)
+                if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+                    or input.UserInputType == Enum.UserInputType.Touch) then
+                    setFromX(input.Position.X)
+                end
+            end)
+
+            local endConnection = game:GetService("UserInputService").InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = false
+                end
+            end)
+
+            self.ElementViews[element].Control = {
+                ValueLabel = valueLabel,
+                Fill = fill,
+                Knob = knob,
+                MoveConnection = moveConnection,
+                EndConnection = endConnection,
+            }
+        elseif element.Type == "Dropdown" then
+            local button = make("TextButton", {
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -8, 0.5, 0),
+                Size = UDim2.fromOffset(150, 34),
+                BackgroundColor3 = Color3.fromHex(theme.Background),
+                BorderSizePixel = 1,
+                BorderColor3 = Color3.fromHex(theme.Accent),
+                Text = tostring(element.Value or "Select"),
+                TextColor3 = Color3.fromHex(theme.Text),
+                Font = Enum.Font.GothamMedium,
+                TextSize = 13,
+                AutoButtonColor = true,
+            }, row)
+
+            local optionIndex = 1
+            for index, option in ipairs(element.Options) do
+                if option == element.Value then
+                    optionIndex = index
+                    break
+                end
+            end
+
+            button.Activated:Connect(function()
+                if #element.Options == 0 then
+                    return
+                end
+                optionIndex = optionIndex % #element.Options + 1
+                element:SetValue(element.Options[optionIndex])
+            end)
+            self.ElementViews[element].Control = button
         end
     end
 
@@ -287,12 +386,24 @@ local function createRobloxRenderer(parent)
         if control and element.Type == "Toggle" then
             control.Text = element.Value and "ON" or "OFF"
             control.BackgroundColor3 = Color3.fromHex(element.Value and self.Theme.Accent or self.Theme.MutedText)
+        elseif control and element.Type == "Dropdown" then
+            control.Text = tostring(element.Value or "Select")
+        elseif control and element.Type == "Slider" then
+            local alpha = (element.Value - element.Min) / (element.Max - element.Min)
+            control.ValueLabel.Text = tostring(math.floor(element.Value * 100 + 0.5) / 100)
+            control.Fill.Size = UDim2.fromScale(alpha, 1)
+            control.Knob.Position = UDim2.fromScale(alpha, 0.5)
         end
     end
 
     function renderer:DestroyElement(element)
         local view = self.ElementViews[element]
         if view then
+            local control = view.Control
+            if type(control) == "table" then
+                if control.MoveConnection then control.MoveConnection:Disconnect() end
+                if control.EndConnection then control.EndConnection:Disconnect() end
+            end
             view.Row:Destroy()
             self.ElementViews[element] = nil
         end
