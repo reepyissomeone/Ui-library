@@ -49,14 +49,14 @@ main:CreateButton({
 - `src/themes/` — theme tokens.
 - `src/renderers/` — renderer interface and Roblox adapter.
 - `examples/Basic.client.lua` — example Roblox LocalScript.
-- `tests/core.spec.luau` — core API contract checks.
+- `tests/CoreTests.lua` and `tests/RunTests.server.lua` — core API contract checks and a Roblox server runner.
 - `default.project.json` — Rojo project mapping.
 
 ## Roblox setup
 
 Build the project with Rojo using `default.project.json`, then require `ReplicatedStorage.Fairwell.Fairwell` and `ReplicatedStorage.Fairwell.renderers.Roblox`. See the example for a complete starter setup.
 
-The contract test is intended to run in a Roblox/Luau environment with the repository's `src` folder represented in the expected script hierarchy. It has not yet been executed in CI.
+The contract tests are mapped into `ServerScriptService.FairwellTests` by the Rojo project and run automatically when the test runner server Script is started. They have not yet been executed in a live Roblox session or CI.
 
 ## Renderer contract
 
