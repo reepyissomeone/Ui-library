@@ -99,10 +99,45 @@ local function createRobloxRenderer(parent)
             BorderSizePixel = 0,
         }, root)
 
+        local topbar = make("Frame", {
+            Name = "WorkspaceHeader",
+            Position = UDim2.fromOffset(250, 0),
+            Size = UDim2.new(1, -250, 0, 54),
+            BackgroundColor3 = Color3.fromHex(theme.Background),
+            BorderSizePixel = 0,
+        }, root)
+
+        local groupToggle = make("TextButton", {
+            Name = "ToggleGroups",
+            Position = UDim2.fromOffset(14, 10),
+            Size = UDim2.fromOffset(116, 34),
+            BackgroundColor3 = Color3.fromHex(theme.Surface),
+            BorderSizePixel = 0,
+            Text = "Groups",
+            TextColor3 = Color3.fromHex(theme.Text),
+            Font = Enum.Font.GothamBold,
+            TextSize = 14,
+            AutoButtonColor = true,
+        }, topbar)
+
+        local closeButton = make("TextButton", {
+            Name = "Close",
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -12, 0, 10),
+            Size = UDim2.fromOffset(34, 34),
+            BackgroundColor3 = Color3.fromHex(theme.Accent),
+            BorderSizePixel = 0,
+            Text = "X",
+            TextColor3 = Color3.fromHex(theme.Background),
+            Font = Enum.Font.GothamBold,
+            TextSize = 16,
+            AutoButtonColor = true,
+        }, topbar)
+
         local workspace = make("ScrollingFrame", {
             Name = "Workspace",
-            Position = UDim2.fromOffset(250, 0),
-            Size = UDim2.new(1, -250, 1, 0),
+            Position = UDim2.fromOffset(250, 54),
+            Size = UDim2.new(1, -250, 1, -54),
             BackgroundColor3 = Color3.fromHex(theme.Background),
             BorderSizePixel = 0,
             ScrollBarThickness = 3,
@@ -123,10 +158,27 @@ local function createRobloxRenderer(parent)
 
         self.Gui = gui
         self.Root = root
+        self.Sidebar = sidebar
         self.GroupList = groupList
+        self.Topbar = topbar
         self.Workspace = workspace
         self.Theme = theme
         self.Model = window
+
+        local groupsVisible = true
+        groupToggle.Activated:Connect(function()
+            groupsVisible = not groupsVisible
+            sidebar.Visible = groupsVisible
+            local sidebarWidth = groupsVisible and 250 or 0
+            workspace.Position = UDim2.fromOffset(sidebarWidth, 54)
+            workspace.Size = UDim2.new(1, -sidebarWidth, 1, -54)
+            topbar.Position = UDim2.fromOffset(sidebarWidth, 0)
+            topbar.Size = UDim2.new(1, -sidebarWidth, 0, 54)
+        end)
+
+        closeButton.Activated:Connect(function()
+            window:Destroy()
+        end)
     end
 
     function renderer:CreateGroup(group)
