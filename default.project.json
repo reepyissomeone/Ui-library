@@ -7,6 +7,12 @@
       "Fairwell": {
         "$path": "src"
       }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FairwellTests": {
+        "$path": "tests"
+      }
     }
   }
 }
