@@ -37,7 +37,8 @@ local function createRobloxRenderer(parent)
         local gui = make("ScreenGui", {
             Name = "FairwellUI",
             ResetOnSpawn = false,
-            ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+            DisplayOrder = 9999,
+            ZIndexBehavior = Enum.ZIndexBehavior.Global,
         }, self.Parent)
 
         local root = make("Frame", {
@@ -117,12 +118,24 @@ local function createRobloxRenderer(parent)
             Size = UDim2.fromOffset(116, 34),
             BackgroundColor3 = Color3.fromHex(theme.Surface),
             BorderSizePixel = 0,
-            Text = "Groups",
+            Text = "☷   GROUPS",
             TextColor3 = Color3.fromHex(theme.Text),
             Font = Enum.Font.GothamBold,
-            TextSize = 14,
-            AutoButtonColor = true,
+            TextSize = 13,
+            AutoButtonColor = false,
         }, topbar)
+        make("UIStroke", {
+            Color = Color3.fromHex(theme.Accent),
+            Thickness = 1,
+            Transparency = 0.12,
+        }, groupToggle)
+        make("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromHex(theme.Surface)),
+                ColorSequenceKeypoint.new(1, Color3.fromHex(theme.Background)),
+            }),
+            Rotation = 0,
+        }, groupToggle)
 
         local closeButton = make("TextButton", {
             Name = "Close",
@@ -168,6 +181,45 @@ local function createRobloxRenderer(parent)
         self.Workspace = workspace
         self.Theme = theme
         self.Model = window
+
+        -- Drag from the top bar to reposition the entire interface.
+        local UserInputService = game:GetService("UserInputService")
+        local dragging = false
+        local dragInput = nil
+        local dragStart = nil
+        local startPosition = nil
+
+        topbar.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = input.Position
+                startPosition = root.Position
+                input.Changed:Connect(function()
+                    if input.UserInputState == Enum.UserInputState.End then
+                        dragging = false
+                    end
+                end)
+            end
+        end)
+
+        topbar.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragInput = input
+            end
+        end)
+
+        UserInputService.InputChanged:Connect(function(input)
+            if dragging and (input == dragInput
+                or input.UserInputType == Enum.UserInputType.MouseMovement) then
+                local delta = input.Position - dragStart
+                root.Position = UDim2.new(
+                    startPosition.X.Scale, startPosition.X.Offset + delta.X,
+                    startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
+                )
+            end
+        end)
 
         local groupsVisible = true
         groupToggle.Activated:Connect(function()
@@ -217,8 +269,9 @@ local function createRobloxRenderer(parent)
 
     function renderer:SelectGroup(group)
         for candidate, button in pairs(self.GroupButtons) do
-            button.BackgroundTransparency = candidate == group and 0 or 1
+            button.BackgroundTransparency = candidate == group and 0.08 or 1
             button.BackgroundColor3 = Color3.fromHex(self.Theme.Surface)
+            button.TextColor3 = Color3.fromHex(candidate == group and self.Theme.Accent or self.Theme.Text)
         end
 
         for element, view in pairs(self.ElementViews) do
