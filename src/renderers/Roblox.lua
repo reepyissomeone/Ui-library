@@ -44,10 +44,14 @@ local function createRobloxRenderer(parent)
             Name = "Window",
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(760, 480),
+            Size = UDim2.fromScale(0.92, 0.82),
             BackgroundColor3 = Color3.fromHex(theme.Background),
             BorderSizePixel = 0,
         }, gui)
+        make("UISizeConstraint", {
+            MinSize = Vector2.new(320, 280),
+            MaxSize = Vector2.new(900, 640),
+        }, root)
         make("UIStroke", {
             Color = Color3.fromHex(theme.Accent),
             Thickness = theme.BorderWidth,
@@ -55,7 +59,7 @@ local function createRobloxRenderer(parent)
 
         local sidebar = make("Frame", {
             Name = "Sidebar",
-            Size = UDim2.new(0, 250, 1, 0),
+            Size = UDim2.new(0.34, 0, 1, 0),
             BackgroundColor3 = Color3.fromHex(theme.Sidebar),
             BorderSizePixel = 0,
         }, root)
@@ -93,7 +97,7 @@ local function createRobloxRenderer(parent)
 
         make("Frame", {
             Name = "SidebarDivider",
-            Position = UDim2.new(0, 249, 0, 0),
+            Position = UDim2.new(0.34, -1, 0, 0),
             Size = UDim2.new(0, 1, 1, 0),
             BackgroundColor3 = Color3.fromHex(theme.Divider),
             BorderSizePixel = 0,
@@ -101,8 +105,8 @@ local function createRobloxRenderer(parent)
 
         local topbar = make("Frame", {
             Name = "WorkspaceHeader",
-            Position = UDim2.fromOffset(250, 0),
-            Size = UDim2.new(1, -250, 0, 54),
+            Position = UDim2.new(0.34, 0, 0, 0),
+            Size = UDim2.new(0.66, 0, 0, 54),
             BackgroundColor3 = Color3.fromHex(theme.Background),
             BorderSizePixel = 0,
         }, root)
@@ -136,8 +140,8 @@ local function createRobloxRenderer(parent)
 
         local workspace = make("ScrollingFrame", {
             Name = "Workspace",
-            Position = UDim2.fromOffset(250, 54),
-            Size = UDim2.new(1, -250, 1, -54),
+            Position = UDim2.new(0.34, 0, 0, 54),
+            Size = UDim2.new(0.66, 0, 1, -54),
             BackgroundColor3 = Color3.fromHex(theme.Background),
             BorderSizePixel = 0,
             ScrollBarThickness = 3,
@@ -169,11 +173,11 @@ local function createRobloxRenderer(parent)
         groupToggle.Activated:Connect(function()
             groupsVisible = not groupsVisible
             sidebar.Visible = groupsVisible
-            local sidebarWidth = groupsVisible and 250 or 0
-            workspace.Position = UDim2.fromOffset(sidebarWidth, 54)
-            workspace.Size = UDim2.new(1, -sidebarWidth, 1, -54)
-            topbar.Position = UDim2.fromOffset(sidebarWidth, 0)
-            topbar.Size = UDim2.new(1, -sidebarWidth, 0, 54)
+            local sidebarScale = groupsVisible and 0.34 or 0
+            workspace.Position = UDim2.new(sidebarScale, 0, 0, 54)
+            workspace.Size = UDim2.new(1 - sidebarScale, 0, 1, -54)
+            topbar.Position = UDim2.new(sidebarScale, 0, 0, 0)
+            topbar.Size = UDim2.new(1 - sidebarScale, 0, 0, 54)
         end)
 
         closeButton.Activated:Connect(function()
