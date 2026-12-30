@@ -4,9 +4,10 @@
 -- Publish the repository before using this loader through raw.githubusercontent.com.
 
 local BASE = "https://raw.githubusercontent.com/reepyissomeone/Ui-library/main/"
+local VERSION = "7a70b81"
 
 local function fetchModule(path)
-    local source = game:HttpGet(BASE .. path)
+    local source = game:HttpGet(BASE .. path .. "?v=" .. VERSION)
     local chunk, compileError = loadstring(source, "@Fairwell.UI/" .. path)
     assert(chunk, compileError)
     return chunk()
