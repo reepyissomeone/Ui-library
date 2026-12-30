@@ -217,7 +217,12 @@ local function createRobloxRenderer(parent)
             button.BackgroundColor3 = Color3.fromHex(self.Theme.Surface)
         end
 
-        for element, _ in pairs(self.ElementViews) do
+        for element, view in pairs(self.ElementViews) do
+            local control = view.Control
+            if type(control) == "table" then
+                if control.MoveConnection then control.MoveConnection:Disconnect() end
+                if control.EndConnection then control.EndConnection:Disconnect() end
+            end
             self.ElementViews[element] = nil
         end
 
@@ -294,9 +299,11 @@ local function createRobloxRenderer(parent)
                 BorderSizePixel = 0,
             }, row)
 
+            local range = math.max(element.Max - element.Min, 0.000001)
+            local initialAlpha = (element.Value - element.Min) / range
             local fill = make("Frame", {
                 Name = "Fill",
-                Size = UDim2.fromScale((element.Value - element.Min) / (element.Max - element.Min), 1),
+                Size = UDim2.fromScale(initialAlpha, 1),
                 BackgroundColor3 = Color3.fromHex(theme.Accent),
                 BorderSizePixel = 0,
             }, track)
@@ -304,7 +311,7 @@ local function createRobloxRenderer(parent)
             local knob = make("Frame", {
                 Name = "Knob",
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.fromScale((element.Value - element.Min) / (element.Max - element.Min), 0.5),
+                Position = UDim2.fromScale(initialAlpha, 0.5),
                 Size = UDim2.fromOffset(12, 16),
                 BackgroundColor3 = Color3.fromHex(theme.Text),
                 BorderSizePixel = 0,
