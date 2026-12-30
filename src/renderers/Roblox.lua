@@ -1,0 +1,254 @@
+--!strict
+-- Roblox adapter for Fairwell.UI. Pass the returned adapter to CreateWindow.
+
+local function createRobloxRenderer(parent)
+    assert(parent ~= nil, "Roblox renderer requires a parent, usually PlayerGui")
+
+    local renderer = {
+        Parent = parent,
+        GroupButtons = {},
+        ElementViews = {},
+    }
+
+    local function make(className, properties, parentObject)
+        local object = Instance.new(className)
+        for key, value in pairs(properties or {}) do
+            object[key] = value
+        end
+        object.Parent = parentObject
+        return object
+    end
+
+    local function textLabel(text, parentObject, theme, size, position)
+        return make("TextLabel", {
+            BackgroundTransparency = 1,
+            Text = text,
+            TextColor3 = Color3.fromHex(theme.Text),
+            Font = Enum.Font.GothamMedium,
+            TextSize = 16,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Size = size,
+            Position = position,
+        }, parentObject)
+    end
+
+    function renderer:CreateWindow(config, window)
+        local theme = config.Theme
+        local gui = make("ScreenGui", {
+            Name = "FairwellUI",
+            ResetOnSpawn = false,
+            ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        }, self.Parent)
+
+        local root = make("Frame", {
+            Name = "Window",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(760, 480),
+            BackgroundColor3 = Color3.fromHex(theme.Background),
+            BorderSizePixel = 0,
+        }, gui)
+        make("UIStroke", {
+            Color = Color3.fromHex(theme.Accent),
+            Thickness = theme.BorderWidth,
+        }, root)
+
+        local sidebar = make("Frame", {
+            Name = "Sidebar",
+            Size = UDim2.new(0, 250, 1, 0),
+            BackgroundColor3 = Color3.fromHex(theme.Sidebar),
+            BorderSizePixel = 0,
+        }, root)
+
+        local header = make("Frame", {
+            Name = "Header",
+            Size = UDim2.new(1, 0, 0, 104),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+        }, sidebar)
+        textLabel(config.Name, header, theme, UDim2.new(1, -28, 0, 54), UDim2.fromOffset(20, 10)).TextSize = 28
+        make("Frame", {
+            Name = "HeaderDivider",
+            Position = UDim2.new(0, 0, 1, -1),
+            Size = UDim2.new(1, 0, 0, 1),
+            BackgroundColor3 = Color3.fromHex(theme.Divider),
+            BorderSizePixel = 0,
+        }, header)
+
+        local groupList = make("ScrollingFrame", {
+            Name = "Groups",
+            Position = UDim2.fromOffset(0, 104),
+            Size = UDim2.new(1, 0, 1, -104),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ScrollBarThickness = 3,
+            ScrollBarImageColor3 = Color3.fromHex(theme.Accent),
+            CanvasSize = UDim2.new(),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        }, sidebar)
+        make("UIListLayout", {
+            Padding = UDim.new(0, 0),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, groupList)
+
+        make("Frame", {
+            Name = "SidebarDivider",
+            Position = UDim2.new(0, 249, 0, 0),
+            Size = UDim2.new(0, 1, 1, 0),
+            BackgroundColor3 = Color3.fromHex(theme.Divider),
+            BorderSizePixel = 0,
+        }, root)
+
+        local workspace = make("ScrollingFrame", {
+            Name = "Workspace",
+            Position = UDim2.fromOffset(250, 0),
+            Size = UDim2.new(1, -250, 1, 0),
+            BackgroundColor3 = Color3.fromHex(theme.Background),
+            BorderSizePixel = 0,
+            ScrollBarThickness = 3,
+            ScrollBarImageColor3 = Color3.fromHex(theme.Accent),
+            CanvasSize = UDim2.new(),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        }, root)
+        make("UIPadding", {
+            PaddingTop = UDim.new(0, 20),
+            PaddingBottom = UDim.new(0, 20),
+            PaddingLeft = UDim.new(0, 20),
+            PaddingRight = UDim.new(0, 20),
+        }, workspace)
+        make("UIListLayout", {
+            Padding = UDim.new(0, 10),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, workspace)
+
+        self.Gui = gui
+        self.Root = root
+        self.GroupList = groupList
+        self.Workspace = workspace
+        self.Theme = theme
+        self.Model = window
+    end
+
+    function renderer:CreateGroup(group)
+        local button = make("TextButton", {
+            Name = "Group_" .. group.Name,
+            Size = UDim2.new(1, 0, 0, 68),
+            BackgroundColor3 = Color3.fromHex(self.Theme.Surface),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Text = group.Name,
+            TextColor3 = Color3.fromHex(self.Theme.Text),
+            Font = Enum.Font.GothamBold,
+            TextSize = 20,
+            AutoButtonColor = false,
+        }, self.GroupList)
+
+        local divider = make("Frame", {
+            Name = "Divider",
+            AnchorPoint = Vector2.new(0, 1),
+            Position = UDim2.new(1, 0, 1, 0),
+            Size = UDim2.new(1, 0, 0, 1),
+            BackgroundColor3 = Color3.fromHex(self.Theme.Divider),
+            BorderSizePixel = 0,
+        }, button)
+
+        button.Activated:Connect(function()
+            self.Model:SelectGroup(group)
+        end)
+
+        self.GroupButtons[group] = button
+    end
+
+    function renderer:SelectGroup(group)
+        for candidate, button in pairs(self.GroupButtons) do
+            button.BackgroundTransparency = candidate == group and 0 or 1
+            button.BackgroundColor3 = Color3.fromHex(self.Theme.Surface)
+        end
+
+        for _, child in ipairs(self.Workspace:GetChildren()) do
+            if child:IsA("GuiObject") and child.Name ~= "UIListLayout" and child.Name ~= "UIPadding" then
+                child:Destroy()
+            end
+        end
+
+        for _, element in ipairs(group.Elements) do
+            self:CreateElement(element)
+        end
+    end
+
+    function renderer:CreateElement(element)
+        if self.Model.SelectedGroup ~= element.Group then
+            return
+        end
+
+        local theme = self.Theme
+        local row = make("Frame", {
+            Name = "Element_" .. element.Name,
+            Size = UDim2.new(1, 0, 0, 48),
+            BackgroundColor3 = Color3.fromHex(theme.Surface),
+            BorderSizePixel = 0,
+        }, self.Workspace)
+        textLabel(element.Name, row, theme, UDim2.new(0.58, -12, 1, 0), UDim2.fromOffset(12, 0))
+
+        if element.Type == "Button" then
+            local button = make("TextButton", {
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -8, 0.5, 0),
+                Size = UDim2.fromOffset(112, 34),
+                BackgroundColor3 = Color3.fromHex(theme.Accent),
+                BorderSizePixel = 0,
+                Text = "Run",
+                TextColor3 = Color3.fromHex(theme.Background),
+                Font = Enum.Font.GothamBold,
+                TextSize = 14,
+            }, row)
+            button.Activated:Connect(function()
+                element:Activate()
+            end)
+        elseif element.Type == "Toggle" then
+            local button = make("TextButton", {
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -8, 0.5, 0),
+                Size = UDim2.fromOffset(58, 30),
+                BackgroundColor3 = Color3.fromHex(element.Value and theme.Accent or theme.MutedText),
+                BorderSizePixel = 0,
+                Text = element.Value and "ON" or "OFF",
+                TextColor3 = Color3.fromHex(theme.Background),
+                Font = Enum.Font.GothamBold,
+                TextSize = 12,
+            }, row)
+            button.Activated:Connect(function()
+                element:SetValue(not element.Value)
+            end)
+            self.ElementViews[element] = button
+        else
+            textLabel(tostring(element.Value or ""), row, theme, UDim2.new(0.4, 0, 1, 0), UDim2.new(0.6, 0, 0, 0)).TextXAlignment = Enum.TextXAlignment.Right
+        end
+    end
+
+    function renderer:UpdateElement(element)
+        local view = self.ElementViews[element]
+        if view and element.Type == "Toggle" then
+            view.Text = element.Value and "ON" or "OFF"
+            view.BackgroundColor3 = Color3.fromHex(element.Value and self.Theme.Accent or self.Theme.MutedText)
+        end
+    end
+
+    function renderer:DestroyElement(element)
+        local view = self.ElementViews[element]
+        if view then
+            view:Destroy()
+            self.ElementViews[element] = nil
+        end
+    end
+
+    function renderer:DestroyWindow()
+        if self.Gui then
+            self.Gui:Destroy()
+        end
+    end
+
+    return renderer
+end
+
+return createRobloxRenderer
