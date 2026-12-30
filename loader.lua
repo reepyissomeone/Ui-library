@@ -4,7 +4,7 @@
 -- Publish the repository before using this loader through raw.githubusercontent.com.
 
 local BASE = "https://raw.githubusercontent.com/reepyissomeone/Ui-library/main/"
-local VERSION = "7a70b81"
+local VERSION = "dedupe-ui-1"
 
 local function fetchModule(path)
     local source = game:HttpGet(BASE .. path .. "?v=" .. VERSION)
