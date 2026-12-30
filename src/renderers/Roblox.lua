@@ -100,8 +100,12 @@ local function createRobloxRenderer(parent)
             CanvasSize = UDim2.new(),
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
         }, sidebar)
+        make("UIPadding", {
+            PaddingLeft = UDim.new(0, 8),
+            PaddingRight = UDim.new(0, 8),
+        }, groupList)
         make("UIListLayout", {
-            Padding = UDim.new(0, 0),
+            Padding = UDim.new(0, 6),
             SortOrder = Enum.SortOrder.LayoutOrder,
         }, groupList)
 
@@ -271,8 +275,7 @@ local function createRobloxRenderer(parent)
     function renderer:CreateGroup(group)
         local button = make("TextButton", {
             Name = "Group_" .. group.Name,
-            Size = UDim2.new(1, -16, 0, 54),
-            Position = UDim2.fromOffset(8, 0),
+            Size = UDim2.new(1, 0, 0, 54),
             BackgroundColor3 = Color3.fromHex(self.Theme.Surface),
             BackgroundTransparency = 0.18,
             BorderSizePixel = 0,
