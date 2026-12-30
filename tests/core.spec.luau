@@ -1,6 +1,6 @@
 --!strict
 -- Run in a Luau environment with the src folder available as script.Parent.Parent.src.
-local Fairwell = require(script.Parent.Parent.src.Fairwell)
+local Fairwell = require(game:GetService("ReplicatedStorage").Fairwell.Fairwell)
 
 local calls = {}
 local renderer = {}
