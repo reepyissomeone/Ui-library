@@ -77,6 +77,10 @@ function Window:CreateGroup(config)
     config = config or {}
     assertNonEmptyString(config.Name, "Group Name")
 
+    for _, existing in ipairs(self.Groups) do
+        assert(existing.Name ~= config.Name, "Group names must be unique within a window")
+    end
+
     local group = setmetatable({
         Name = config.Name,
         Window = self,
@@ -144,18 +148,40 @@ function Group:_CreateElement(kind, config)
         Callback = config.Callback,
         Min = config.Min,
         Max = config.Max,
+        Step = config.Step,
         Options = config.Options,
         IsDestroyed = false,
     }, Element)
+
+    assert(config.Callback == nil or type(config.Callback) == "function",
+        "Callback must be a function when provided")
 
     if kind == "Toggle" and element.Value == nil then
         element.Value = false
     elseif kind == "Slider" then
         assert(type(config.Min) == "number" and type(config.Max) == "number" and config.Min <= config.Max,
             "Slider requires numeric Min and Max, with Min <= Max")
-        element.Value = math.clamp(tonumber(element.Value) or config.Min, config.Min, config.Max)
+        assert(config.Step == nil or (type(config.Step) == "number" and config.Step > 0),
+            "Slider Step must be a positive number")
+        local initial = math.clamp(tonumber(element.Value) or config.Min, config.Min, config.Max)
+        if config.Step then
+            initial = config.Min + math.floor(((initial - config.Min) / config.Step) + 0.5) * config.Step
+        end
+        element.Value = math.clamp(initial, config.Min, config.Max)
     elseif kind == "Dropdown" then
-        assert(type(config.Options) == "table", "Dropdown requires an Options table")
+        assert(type(config.Options) == "table" and #config.Options > 0,
+            "Dropdown requires a non-empty Options table")
+        if element.Value == nil then
+            element.Value = config.Options[1]
+        end
+        local validDefault = false
+        for _, option in ipairs(config.Options) do
+            if option == element.Value then
+                validDefault = true
+                break
+            end
+        end
+        assert(validDefault, "Dropdown Default must match an item in Options")
     end
 
     table.insert(self.Elements, element)
@@ -187,6 +213,10 @@ function Element:SetValue(value)
     elseif self.Type == "Slider" then
         assert(type(value) == "number", "Slider value must be numeric")
         value = math.clamp(value, self.Min, self.Max)
+        if self.Step then
+            value = self.Min + math.floor(((value - self.Min) / self.Step) + 0.5) * self.Step
+            value = math.clamp(value, self.Min, self.Max)
+        end
     elseif self.Type == "Dropdown" then
         local found = false
         for _, option in ipairs(self.Options) do
